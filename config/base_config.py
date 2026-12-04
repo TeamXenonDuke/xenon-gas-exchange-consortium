@@ -95,8 +95,7 @@ class Config(config_dict.ConfigDict):
         self.key_radius = 0
         self.vc_correction = False
 
-        ### Do not edit these 5 variables
-        self.multi_echo = False
+        ### Do not edit these 4 variables
         self.corrections = Corrections()
         self.recon = Recon()
         self.proton = Proton()
