@@ -351,22 +351,58 @@ def get_relative_capillary_blood_volume(vc, age, sex, height):
         return "NA", vc_ref
 
 
+def get_capillary_blood_volume_map(
+    alveolar_volume: float,
+    rbc_image: np.ndarray,
+    hemoglobin,
+    excitation_ppm: float,
+) -> np.ndarray:
+    """Apply the Vc equation voxel-wise; return an array shaped like rbc_image.
+
+    RBC/gas values must be finite, nonnegative ratios. VA, Hb and frequency
+    are subject-level scalars. No masking or background filling is performed.
+    Invalid inputs raise an error; they are not replaced with string NA values.
+    This function does not connect the map to oscillation correction.
+    """
+    rbc_image = np.asarray(rbc_image, dtype=float)
+    if rbc_image.ndim == 0:
+        raise ValueError("Vc map requires an RBC/gas array")
+    return capillary_blood_volume(
+        alveolar_volume, rbc_image, hemoglobin, excitation_ppm
+    )
+
+
+def get_relative_capillary_blood_volume_map(vc_map: np.ndarray, age, sex, height):
+    """Return (relative Vc array, scalar demographic reference).
+
+    Input shape is preserved. No mask is applied, and invalid inputs raise
+    an error. This does not change the existing oscillation relative_vc_map.
+    """
+    vc_map = np.asarray(vc_map, dtype=float)
+    if vc_map.ndim == 0:
+        raise ValueError("Relative Vc map requires a Vc array")
+    vc_ref = capillary_blood_volume_reference(age=age, sex=sex, height=height)
+    return relative_capillary_blood_volume(vc_map, vc_ref), vc_ref
+
+
 def capillary_blood_volume(
     alveolar_volume: float,
-    rbc_mean: float,
+    rbc_mean: float | np.ndarray,
     hemoglobin: float,
     excitation_ppm: float,
-) -> float:
+) -> float | np.ndarray:
     """Estimate absolute Vc in mL using the supplied manuscript equation.
 
     alveolar_volume is in L; hemoglobin is in g/dL. rbc_mean is the
-    mean RBC/gas ratio over the ventilated mask.
+    mean RBC/gas ratio over the ventilated mask, or an array of voxel-wise
+    RBC/gas ratios. Array shape is preserved; scalar input returns a float.
     The 208 ppm mean is converted locally to the 218 ppm scale. Frequency
     windows match the pipeline's reference-data selection.
     Missing Hb (including the config's zero placeholder) uses the reference
     Hb of 14, so its multiplicative factor is one. 
     """
-    va, rbc, ppm = map(float, (alveolar_volume, rbc_mean, excitation_ppm))
+    va, ppm = float(alveolar_volume), float(excitation_ppm)
+    rbc = np.asarray(rbc_mean, dtype=float)
     if hemoglobin is None or (
         isinstance(hemoglobin, str)
         and hemoglobin.strip().lower() in {"", "na", "n/a", "none", "nan"}
@@ -376,12 +412,12 @@ def capillary_blood_volume(
         hb = float(hemoglobin)
         if hb == 0 or math.isnan(hb):
             hb = constants.HbCorrection.HB_REF
-    if not all(math.isfinite(value) for value in (va, rbc, hb, ppm)):
+    if not all(math.isfinite(value) for value in (va, hb, ppm)) or not np.all(np.isfinite(rbc)):
         raise ValueError("Vc inputs must be finite numbers")
-    if va < 0 or rbc < 0 or hb <= 0:
+    if va < 0 or np.any(rbc < 0) or hb <= 0:
         raise ValueError("Vc requires nonnegative VA/RBC and positive Hb when supplied")
     if 206 <= ppm <= 210:
-        rbc *= constants.VC_RBC_208_TO_218
+        rbc = rbc * constants.VC_RBC_208_TO_218
     elif not 216 <= ppm <= 220:
         raise ValueError("Vc requires a 208 or 218 ppm excitation")
 
@@ -391,9 +427,9 @@ def capillary_blood_volume(
         * (constants.HbCorrection.HB_REF / hb)
         * (rbc / constants.RBC_REF)
     )
-    if not math.isfinite(vc):
+    if not np.all(np.isfinite(vc)):
         raise ValueError("Vc result is not finite")
-    return vc
+    return float(vc) if np.ndim(vc) == 0 else vc
 
 
 def capillary_blood_volume_reference(age: float, sex: str, height: float) -> float:
@@ -418,15 +454,20 @@ def capillary_blood_volume_reference(age: float, sex: str, height: float) -> flo
     return vc_ref
 
 
-def relative_capillary_blood_volume(vc: float, vc_ref: float) -> float:
-    """Return dimensionless vc/vc_ref; 1.0 corresponds to 100% predicted."""
-    vc, vc_ref = float(vc), float(vc_ref)
-    if not all(math.isfinite(value) for value in (vc, vc_ref)) or vc < 0 or vc_ref <= 0:
+def relative_capillary_blood_volume(
+    vc: float | np.ndarray, vc_ref: float
+) -> float | np.ndarray:
+    """Return scalar or array vc/vc_ref; 1.0 is 100% predicted.
+
+    The demographic reference is scalar. Array shape is preserved.
+    """
+    vc, vc_ref = np.asarray(vc, dtype=float), float(vc_ref)
+    if not np.all(np.isfinite(vc)) or not math.isfinite(vc_ref) or np.any(vc < 0) or vc_ref <= 0:
         raise ValueError("Relative Vc requires nonnegative Vc and positive finite reference")
     vc_rel = vc / vc_ref
-    if not math.isfinite(vc_rel):
+    if not np.all(np.isfinite(vc_rel)):
         raise ValueError("Relative Vc result is not finite")
-    return vc_rel
+    return float(vc_rel) if np.ndim(vc_rel) == 0 else vc_rel
 
 
 def alveolar_volume(image: np.ndarray, mask: np.ndarray, fov: float) -> float:
