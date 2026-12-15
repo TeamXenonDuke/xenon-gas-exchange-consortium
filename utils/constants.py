@@ -261,6 +261,19 @@ class Methods(enum.Enum):
     BSPLINE = "bspline"
 
 
+class VcCorrectionMethods(enum.Enum):
+    """Define how the V_c correction factor is applied to the oscillation map.
+
+    ANCHORED_SCALING: scale each voxel by c about an anchor (lowest voxel in the mask,
+        floored at -4.02). The original pipeline method and the default.
+    NEIGHBORHOOD_SHIFT: shift each voxel down by (1 - c) times the Gaussian-smoothed
+        oscillation of its neighborhood. No anchor; voxel-level spread is kept.
+    """
+
+    ANCHORED_SCALING = "anchored_scaling"
+    NEIGHBORHOOD_SHIFT = "neighborhood_shift"
+
+
 class BinningMethods(enum.Enum):
     """Define the method to preprocess and bin RBC oscillation image."""
 
@@ -324,6 +337,10 @@ class StatsIOFields(enum.Enum):
     OSC_HIGH_PCT_CORR = "osc_high_corr"
     OSC_MEAN_CORR = "osc_mean_corr"
     OSC_NEGATIVE_PCT_CORR = "osc_negative_corr"
+    OSC_SD = "osc_sd"
+    OSC_SD_CORR = "osc_sd_corr"
+    VC_CORRECTION_METHOD = "vc_correction_method"
+    VC_NS_SIGMA = "vc_ns_sigma"
 
 
 class VENTHISTOGRAMFields(object):

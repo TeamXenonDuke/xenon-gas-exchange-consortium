@@ -1182,6 +1182,12 @@ class Subject(object):
         )
 
         # analyze oscillations corrected for relative capillary blood volume
+        self.vc_correction_method = getattr(
+            self.config,
+            "vc_correction_method",
+            constants.VcCorrectionMethods.ANCHORED_SCALING.value,
+        )
+        self.vc_ns_sigma = float(getattr(self.config, "vc_ns_sigma", 2.0))
         if self.config.vc_correction:
             corr_calc = img_utils.calculate_corrected_rbc_oscillation(
                 image_high=self.image_rbc_high,
@@ -1199,6 +1205,8 @@ class Subject(object):
                     self.dict_dis[constants.IOFields.FOV.value],
                 ),
                 hemoglobin=self.config.corrections.hb,
+                vc_correction_method=self.vc_correction_method,
+                ns_sigma=self.vc_ns_sigma,
             )
             self.relative_vc_map = corr_calc[0]
             self.correction_map = corr_calc[1]
@@ -1512,6 +1520,19 @@ class Subject(object):
                         ),
                         constants.StatsIOFields.OSC_NEGATIVE_PCT_CORR.value: metrics.negative_percentage(
                             self.image_rbc_osc_corr, self.mask_rbc
+                        ),
+                        constants.StatsIOFields.OSC_SD.value: float(
+                            np.std(self.image_rbc_osc[self.mask_rbc.astype(bool)])
+                        ),
+                        constants.StatsIOFields.OSC_SD_CORR.value: float(
+                            np.std(self.image_rbc_osc_corr[self.mask_rbc.astype(bool)])
+                        ),
+                        constants.StatsIOFields.VC_CORRECTION_METHOD.value: self.vc_correction_method,
+                        constants.StatsIOFields.VC_NS_SIGMA.value: (
+                            self.vc_ns_sigma
+                            if self.vc_correction_method
+                            == constants.VcCorrectionMethods.NEIGHBORHOOD_SHIFT.value
+                            else "n/a"
                         ),
                     }
                 )
