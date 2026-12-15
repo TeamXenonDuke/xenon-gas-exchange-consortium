@@ -356,33 +356,55 @@ def get_capillary_blood_volume_map(
     rbc_image: np.ndarray,
     hemoglobin,
     excitation_ppm: float,
+    mask: np.ndarray,
 ) -> np.ndarray:
     """Apply the Vc equation voxel-wise; return an array shaped like rbc_image.
 
-    RBC/gas values must be finite, nonnegative ratios. VA, Hb and frequency
-    are subject-level scalars. No masking or background filling is performed.
-    Invalid inputs raise an error; they are not replaced with string NA values.
+    mask must match rbc_image and contain boolean or binary (0/1) values.
+    Only masked RBC/gas values must be finite, nonnegative ratios. VA, Hb
+    and frequency are subject-level scalars. Outside-mask output is zero.
+    Invalid inputs inside the mask raise an error rather than becoming NA.
     This function does not connect the map to oscillation correction.
     """
     rbc_image = np.asarray(rbc_image, dtype=float)
     if rbc_image.ndim == 0:
         raise ValueError("Vc map requires an RBC/gas array")
-    return capillary_blood_volume(
-        alveolar_volume, rbc_image, hemoglobin, excitation_ppm
+    mask = np.asarray(mask)
+    if mask.shape != rbc_image.shape:
+        raise ValueError("Vc mask must have the same shape as the RBC/gas array")
+    if not np.all((mask == 0) | (mask == 1)):
+        raise ValueError("Vc mask must contain boolean or binary values")
+    mask = mask.astype(bool)
+    vc_map = np.zeros_like(rbc_image, dtype=float)
+    vc_map[mask] = capillary_blood_volume(
+        alveolar_volume, rbc_image[mask], hemoglobin, excitation_ppm
     )
+    return vc_map
 
 
-def get_relative_capillary_blood_volume_map(vc_map: np.ndarray, age, sex, height):
+def get_relative_capillary_blood_volume_map(
+    vc_map: np.ndarray, age, sex, height, mask: np.ndarray
+):
     """Return (relative Vc array, scalar demographic reference).
 
-    Input shape is preserved. No mask is applied, and invalid inputs raise
-    an error. This does not change the existing oscillation relative_vc_map.
+    mask must match vc_map and contain boolean or binary (0/1) values.
+    Calculate only inside the mask; outside-mask output is zero. Invalid
+    masked inputs or demographics raise an error. Input shape is preserved.
+    This does not change the existing oscillation relative_vc_map.
     """
     vc_map = np.asarray(vc_map, dtype=float)
     if vc_map.ndim == 0:
         raise ValueError("Relative Vc map requires a Vc array")
+    mask = np.asarray(mask)
+    if mask.shape != vc_map.shape:
+        raise ValueError("Relative Vc mask must have the same shape as the Vc array")
+    if not np.all((mask == 0) | (mask == 1)):
+        raise ValueError("Relative Vc mask must contain boolean or binary values")
+    mask = mask.astype(bool)
     vc_ref = capillary_blood_volume_reference(age=age, sex=sex, height=height)
-    return relative_capillary_blood_volume(vc_map, vc_ref), vc_ref
+    vc_rel_map = np.zeros_like(vc_map, dtype=float)
+    vc_rel_map[mask] = relative_capillary_blood_volume(vc_map[mask], vc_ref)
+    return vc_rel_map, vc_ref
 
 
 def capillary_blood_volume(
