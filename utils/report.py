@@ -319,6 +319,15 @@ def clinical_osc_imaging_correction(dict_stats: dict[str, Any], path: str):
         path (str): path to save report
     """
     stats_dict = format_dict(dict_stats)
+    # one-line label for the header (kept out of the metrics table so the page fits)
+    method = dict_stats.get(constants.StatsIOFields.VC_CORRECTION_METHOD.value)
+    if method == constants.VcCorrectionMethods.NEIGHBORHOOD_SHIFT.value:
+        sigma = dict_stats.get(constants.StatsIOFields.VC_NS_SIGMA.value)
+        stats_dict["vc_correction_label"] = (
+            f"V<sub>c</sub> correction: neighborhood shift (&sigma; = {sigma} vox)"
+        )
+    else:
+        stats_dict["vc_correction_label"] = "V<sub>c</sub> correction: anchored scaling"
     current_path = os.path.dirname(__file__)
     path_clinical = os.path.abspath(
         os.path.join(

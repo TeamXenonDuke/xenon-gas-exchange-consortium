@@ -18,7 +18,7 @@
   <body>
     <div class="title-container">
       <h1 id="big-title"> {subject_id} Oscillation Mapping </h1>
-      <h5 id="date-title">scan: {scan_date}; processed: {process_date}</h5>
+      <h5 id="date-title">scan: {scan_date}; processed: {process_date}<br>{vc_correction_label}</h5>
     </div>
     <div class="hist-container">
       <div class="hist-tile" align="right">
@@ -84,11 +84,6 @@
           <td>Key Radius</td>
           <td>{key_radius}/{n_points}</td>
           <td>{key_radius_ref}%</td>
-        </tr>
-        <tr class="basic">
-          <td>V<sub>c</sub> Correction (&sigma;, vox)</td>
-          <td>{vc_correction_method}</td>
-          <td>{vc_ns_sigma}</td>
         </tr>
         <tr class="rbc">
           <td>Mean Oscillation %</td>
