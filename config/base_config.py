@@ -187,7 +187,7 @@ class Proton(object):
     """Define the proton image reconstruction configurations.
 
     Attributes:
-        registration_key: str, the registration key (MANUAL, MASK2GAS, PROTON2GAS, SKIP)
+        registration_key: str, the registration key (MANUAL, SKIP, RIGID, AFFINE)
         manual_reg_filepath: str, path to the manual registration nifti file
         dicom_proton_dir: str, path to the proton dicom directory
     """
