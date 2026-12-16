@@ -1596,6 +1596,7 @@ class Subject(object):
             constants.IOFields.BMI.value: self.dict_dis[constants.IOFields.WEIGHT.value]
             / ((self.dict_dis[constants.IOFields.HEIGHT.value] / 100) ** 2),
             constants.IOFields.VENT_NORMALIZATION_METHOD.value: self.config.vent_normalization_method,
+            constants.IOFields.BIASFIELD_KEY.value: self.config.corrections.bias_key,
         }
         return self.dict_info
 
