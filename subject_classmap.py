@@ -2051,7 +2051,7 @@ class Subject(object):
         io_utils.export_nii(
             self.image_gem,
             "tmp/gem.nii",
-            self.dict_dis[constants.IOFields.FOV],
+            self.dict_dis[constants.IOFields.FOV.value],
         )
         io_utils.export_nii_4d(
             plot.map_and_overlay_to_rgb_with_outline(
