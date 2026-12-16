@@ -496,6 +496,9 @@ class Subject(object):
                     image_size=int(self.config.recon.recon_size),
                     overgrid_factor=1,
                     k=decay_factor,
+                    initial_ahb_path=os.path.join(
+                        self.config.data_dir, "gas_AHb_solver.npy"
+                    ),
                 )
                 * norm_data
             )

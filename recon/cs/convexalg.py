@@ -248,6 +248,7 @@ def admm(
     verbose: bool = True,
     idx: Optional[Tuple] = None,
     draw_output: bool = False,
+    initial_ahb_path: Optional[str] = None,
 ):
     r"""ADMM.
     Solves for the following optimization problem:
@@ -328,6 +329,13 @@ def admm(
         end_time = time.perf_counter()
 
         lst_time.append(end_time - start_time)
+        if initial_ahb_path is not None:
+            np.save(
+                initial_ahb_path,
+                sp.to_device(AHb, sp.cpu_device),
+                allow_pickle=False,
+            )
+
         if lst_err != None:
             lst_err[0].append(calc_perc_err(ref, x, ord=1))
             lst_err[1].append(calc_perc_err(ref, x, ord=2))

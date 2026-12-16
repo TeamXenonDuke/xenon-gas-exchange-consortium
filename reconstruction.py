@@ -77,6 +77,7 @@ def reconstruct_cs(
     overgrid_factor: int = 1,
     k: Optional[np.ndarray] = None,
     LL: Optional[float] = None,
+    initial_ahb_path: Optional[str] = None,
 ) -> np.ndarray:
     """Reconstruct using compressed sensing on invivo data.
 
@@ -172,6 +173,7 @@ def reconstruct_cs(
                 method="cg",
                 verbose=True,
                 draw_output=False,
+                initial_ahb_path=initial_ahb_path,
             ),
             sp.cpu_device,
         )
