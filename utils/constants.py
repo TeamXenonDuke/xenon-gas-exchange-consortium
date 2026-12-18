@@ -262,15 +262,13 @@ class Methods(enum.Enum):
 
 
 class VcCorrectionMethods(enum.Enum):
-    """Define how the V_c correction factor is applied to the oscillation map.
+    """How the V_c correction factor is applied to the oscillation map.
 
-    ANCHORED_SCALING: scale each voxel by c about an anchor (lowest voxel in the mask,
-        floored at -4.02). The original pipeline method and the default.
     NEIGHBORHOOD_SHIFT: shift each voxel down by (1 - c) times the Gaussian-smoothed
         oscillation of its neighborhood. No anchor; voxel-level spread is kept.
+        The only method (anchored scaling was removed in 2026-12).
     """
 
-    ANCHORED_SCALING = "anchored_scaling"
     NEIGHBORHOOD_SHIFT = "neighborhood_shift"
 
 
@@ -339,7 +337,8 @@ class StatsIOFields(enum.Enum):
     OSC_NEGATIVE_PCT_CORR = "osc_negative_corr"
     OSC_SD = "osc_sd"
     OSC_SD_CORR = "osc_sd_corr"
-    VC_CORRECTION_METHOD = "vc_correction_method"
+    OSC_CV = "osc_cv"
+    OSC_CV_CORR = "osc_cv_corr"
     VC_NS_SIGMA = "vc_ns_sigma"
 
 

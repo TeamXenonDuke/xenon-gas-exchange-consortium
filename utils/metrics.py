@@ -246,6 +246,38 @@ def mean(image: np.ndarray, mask: np.ndarray) -> float:
     return np.mean(image[mask])
 
 
+def oscillation_cv(
+    image: np.ndarray, mask: np.ndarray, erode: int = 2, sigma: float = 2.0, min_mean: float = 3.0
+) -> float:
+    """Coefficient of variation (width / mean) of an oscillation map's regional pattern.
+
+    Measured on interior voxels (mask eroded by `erode` voxels) after a masked Gaussian
+    smooth (sigma in voxels) so that voxel-level spread does not count as width.
+    Width is the robust SD, IQR / 1.349. Returns NaN when the regional mean is below
+    `min_mean` %, where CV is not meaningful.
+
+    Args:
+        image: oscillation map in %.
+        mask: mask of the lung.
+        erode: voxels removed from the mask edge.
+        sigma: smoothing kernel SD in voxels.
+        min_mean: smallest regional mean (%) for which CV is reported.
+    Returns:
+        CV, or NaN.
+    """
+    interior = ndimage.binary_erosion(mask.astype(bool), iterations=erode)
+    if interior.sum() < 10:
+        return float("nan")
+    num = ndimage.gaussian_filter(np.where(interior, image, 0.0).astype(float), sigma)
+    den = ndimage.gaussian_filter(interior.astype(float), sigma)
+    regional = (num / np.maximum(den, 1e-12))[interior]
+    m = float(np.mean(regional))
+    if m < min_mean:
+        return float("nan")
+    q25, q75 = np.percentile(regional, [25, 75])
+    return float((q75 - q25) / 1.349 / m)
+
+
 def negative_percentage(image: np.ndarray, mask: np.ndarray) -> float:
     """Get the percentage voxels of image inside mask that are negative.
 
