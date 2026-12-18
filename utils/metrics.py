@@ -247,35 +247,34 @@ def mean(image: np.ndarray, mask: np.ndarray) -> float:
 
 
 def oscillation_cv(
-    image: np.ndarray, mask: np.ndarray, erode: int = 2, sigma: float = 2.0, min_mean: float = 3.0
+    image: np.ndarray, mask: np.ndarray, sigma: float = 1.0, min_mean: float = 3.0
 ) -> float:
-    """Coefficient of variation (width / mean) of an oscillation map's regional pattern.
+    """Coefficient of variation (SD / mean) of an oscillation map within the mask.
 
-    Measured on interior voxels (mask eroded by `erode` voxels) after a masked Gaussian
-    smooth (sigma in voxels) so that voxel-level spread does not count as width.
-    Width is the robust SD, IQR / 1.349. Returns NaN when the regional mean is below
-    `min_mean` %, where CV is not meaningful.
+    The map is first smoothed with a masked Gaussian kernel (sigma in voxels, default 1,
+    the same kernel as the Neighborhood-Shift V_c correction) so that voxel-level noise
+    and undersampling streaks do not dominate the width. No edge voxels are removed, so
+    CV is measured on the same voxels as the report histogram. Returns NaN when the mean
+    is below `min_mean` %, where CV is not meaningful.
 
     Args:
         image: oscillation map in %.
-        mask: mask of the lung.
-        erode: voxels removed from the mask edge.
+        mask: mask of the region of interest (the RBC mask on the report).
         sigma: smoothing kernel SD in voxels.
-        min_mean: smallest regional mean (%) for which CV is reported.
+        min_mean: smallest mean (%) for which CV is reported.
     Returns:
         CV, or NaN.
     """
-    interior = ndimage.binary_erosion(mask.astype(bool), iterations=erode)
-    if interior.sum() < 10:
+    m_bool = mask.astype(bool)
+    if m_bool.sum() < 10:
         return float("nan")
-    num = ndimage.gaussian_filter(np.where(interior, image, 0.0).astype(float), sigma)
-    den = ndimage.gaussian_filter(interior.astype(float), sigma)
-    regional = (num / np.maximum(den, 1e-12))[interior]
-    m = float(np.mean(regional))
+    num = ndimage.gaussian_filter(np.where(m_bool, image, 0.0).astype(float), sigma)
+    den = ndimage.gaussian_filter(m_bool.astype(float), sigma)
+    smoothed = (num / np.maximum(den, 1e-12))[m_bool]
+    m = float(np.mean(smoothed))
     if m < min_mean:
         return float("nan")
-    q25, q75 = np.percentile(regional, [25, 75])
-    return float((q75 - q25) / 1.349 / m)
+    return float(np.std(smoothed) / m)
 
 
 def negative_percentage(image: np.ndarray, mask: np.ndarray) -> float:
