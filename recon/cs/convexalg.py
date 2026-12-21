@@ -249,6 +249,7 @@ def admm(
     idx: Optional[Tuple] = None,
     draw_output: bool = False,
     initial_ahb_path: Optional[str] = None,
+    x0: Optional[np.ndarray] = None,
 ):
     r"""ADMM.
     Solves for the following optimization problem:
@@ -322,7 +323,7 @@ def admm(
 
         start_time = time.perf_counter()
         AHb = A.H(b)
-        x = AHb.copy()
+        x = AHb.copy() if x0 is None else sp.to_device(x0, device).copy()
         r_AHb = rho * AHb
         xi = xp.zeros([1 + c] + list(x.shape), dtype=xp.complex64)
         ui = xp.zeros_like(xi)

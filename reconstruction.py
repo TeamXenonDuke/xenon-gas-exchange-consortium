@@ -103,6 +103,12 @@ def reconstruct_cs(
         initial_ahb_path is not None
         and os.environ.get("XENON_CPU_ADJOINT_ONLY") == "1"
     )
+    use_dcf_init = (
+        initial_ahb_path is not None
+        and not cpu_adjoint_only
+        and os.environ.get("XENON_DCF_INIT") == "1"
+    )
+    x0 = None
     if cpu_adjoint_only:
         device = sp.cpu_device
         logging.info("Using CPU for paired gas adjoint diagnostics")
@@ -170,6 +176,9 @@ def reconstruct_cs(
                 dcf_weight = dcf_weight / xp.mean(dcf_weight)
 
             ahb_dcf = A.H(data * dcf_weight.reshape(data.shape))
+            if use_dcf_init:
+                x0 = ahb_dcf
+                logging.info("Using density-weighted adjoint for gas ADMM initialization")
             dcf_path = initial_ahb_path.rsplit(".npy", 1)[0] + "_dcf.npy"
             np.save(
                 dcf_path,
@@ -211,6 +220,7 @@ def reconstruct_cs(
                 verbose=True,
                 draw_output=False,
                 initial_ahb_path=initial_ahb_path,
+                x0=x0,
             ),
             sp.cpu_device,
         )
