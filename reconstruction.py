@@ -148,6 +148,26 @@ def reconstruct_cs(
         if LL is None:
             LL = sp.app.MaxEig(A.N, dtype=xp.complex64, device=device).run() * 1.01
         A = np.sqrt(1 / LL) * A
+
+        # Export the density-weighted adjoint without changing the ADMM input.
+        if initial_ahb_path is not None:
+            dcf_weight = xp.ones(F.oshape, dtype=xp.float32)
+
+            for _ in range(20):
+                density = xp.abs(F(F.H(dcf_weight)))
+                if not xp.all(xp.isfinite(density) & (density > 0)).item():
+                    raise ValueError("Invalid density estimate for gas DCF diagnostic")
+                dcf_weight = dcf_weight / density
+                dcf_weight = dcf_weight / xp.mean(dcf_weight)
+
+            ahb_dcf = A.H(data * dcf_weight.reshape(data.shape))
+            dcf_path = initial_ahb_path.rsplit(".npy", 1)[0] + "_dcf.npy"
+            np.save(
+                dcf_path,
+                sp.to_device(ahb_dcf, sp.cpu_device),
+                allow_pickle=False,
+            )
+
         # breakpoint()
         # define regularizing linear operators and their proximal operators
         W = sp.linop.Wavelet(S.ishape, wave_name="db4")
