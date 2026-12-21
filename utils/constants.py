@@ -734,5 +734,14 @@ class ReferenceDistribution(enum.Enum):
             "osc_mean_avg": "5.75",
             "osc_negative_avg": "1.87",
             "key_radius_ref": "6.8",
+            # V_c-corrected page (Neighborhood-Shift, sigma = 1): provisional
+            # medians of 12 healthy CABA subjects (2026-12), to be refined.
+            "osc_defect_corr_ref": "0.26",
+            "osc_low_corr_ref": "6.60",
+            "osc_defectlow_corr_ref": "7.03",
+            "osc_high_corr_ref": "3.12",
+            "osc_mean_corr_ref": "5.28",
+            "osc_cv_corr_ref": "0.32",
+            "osc_negative_corr_ref": "0.85",
         },
     }
