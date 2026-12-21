@@ -1,5 +1,7 @@
 """Convex optimization algorithms."""
+import os
 import time
+from pathlib import Path
 from typing import Callable, List, Optional, Tuple, Union
 
 import matplotlib.pyplot as plt
@@ -330,6 +332,17 @@ def admm(
         end_time = time.perf_counter()
 
         lst_time.append(end_time - start_time)
+        trace_root = os.environ.get("XENON_ADMM_TRACE_DIR")
+        trace_dir = None
+        if trace_root and initial_ahb_path is not None:
+            arm = "no_dcf_init" if x0 is None else "dcf_init"
+            trace_dir = Path(trace_root) / arm
+            trace_dir.mkdir(parents=True, exist_ok=False)
+            np.save(
+                trace_dir / "iter_000.npy",
+                sp.to_device(x, sp.cpu_device),
+                allow_pickle=False,
+            )
         if initial_ahb_path is not None:
             np.save(
                 initial_ahb_path,
@@ -408,6 +421,12 @@ def admm(
             end_time = time.perf_counter()
 
             lst_time.append(end_time - start_time)
+            if trace_dir is not None:
+                np.save(
+                    trace_dir / f"iter_{k + 1:03d}.npy",
+                    sp.to_device(x, sp.cpu_device),
+                    allow_pickle=False,
+                )
             if lst_err != None:
                 lst_err[0].append(calc_perc_err(ref, x, ord=1))
                 lst_err[1].append(calc_perc_err(ref, x, ord=2))
