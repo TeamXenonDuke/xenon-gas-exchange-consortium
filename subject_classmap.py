@@ -1172,6 +1172,17 @@ class Subject(object):
         )
 
         # analyze oscillations corrected for relative capillary blood volume
+        vc_method = getattr(
+            self.config,
+            "vc_correction_method",
+            constants.VcCorrectionMethods.NEIGHBORHOOD_SHIFT.value,
+        )
+        if vc_method != constants.VcCorrectionMethods.NEIGHBORHOOD_SHIFT.value:
+            raise ValueError(
+                f"vc_correction_method '{vc_method}' is not supported. Anchored scaling was "
+                "removed; delete the vc_correction_method line from the config."
+            )
+        self.vc_ns_sigma = float(getattr(self.config, "vc_ns_sigma", 1.0))
         if self.config.vc_correction:
             corr_calc = img_utils.calculate_corrected_rbc_oscillation(
                 image_high=self.image_rbc_high,
@@ -1189,6 +1200,7 @@ class Subject(object):
                     self.dict_dis[constants.IOFields.FOV.value],
                 ),
                 hemoglobin=self.config.corrections.hb,
+                ns_sigma=self.vc_ns_sigma,
             )
             self.relative_vc_map = corr_calc[0]
             self.correction_map = corr_calc[1]
@@ -1466,6 +1478,9 @@ class Subject(object):
                     constants.StatsIOFields.OSC_NEGATIVE_PCT.value: metrics.negative_percentage(
                         self.image_rbc_osc, self.mask_rbc
                     ),
+                    constants.StatsIOFields.OSC_CV.value: metrics.oscillation_cv(
+                        self.image_rbc_osc, self.mask_rbc
+                    ),
                     constants.StatsIOFields.KEY_RADIUS.value: self.key_radius,
                     constants.StatsIOFields.RBC_HIGH_SNR.value: float(
                         metrics.snr(self.image_rbc_high, self.mask)[0]
@@ -1503,6 +1518,16 @@ class Subject(object):
                         constants.StatsIOFields.OSC_NEGATIVE_PCT_CORR.value: metrics.negative_percentage(
                             self.image_rbc_osc_corr, self.mask_rbc
                         ),
+                        constants.StatsIOFields.OSC_SD.value: float(
+                            np.std(self.image_rbc_osc[self.mask_rbc.astype(bool)])
+                        ),
+                        constants.StatsIOFields.OSC_SD_CORR.value: float(
+                            np.std(self.image_rbc_osc_corr[self.mask_rbc.astype(bool)])
+                        ),
+                        constants.StatsIOFields.OSC_CV_CORR.value: metrics.oscillation_cv(
+                            self.image_rbc_osc_corr, self.mask_rbc
+                        ),
+                        constants.StatsIOFields.VC_NS_SIGMA.value: self.vc_ns_sigma,
                     }
                 )
 

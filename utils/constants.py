@@ -259,6 +259,17 @@ class Methods(enum.Enum):
     BSPLINE = "bspline"
 
 
+class VcCorrectionMethods(enum.Enum):
+    """How the V_c correction factor is applied to the oscillation map.
+
+    NEIGHBORHOOD_SHIFT: shift each voxel down by (1 - c) times the Gaussian-smoothed
+        oscillation of its neighborhood. No anchor; voxel-level spread is kept.
+        The only method (anchored scaling was removed in 2026-12).
+    """
+
+    NEIGHBORHOOD_SHIFT = "neighborhood_shift"
+
+
 class BinningMethods(enum.Enum):
     """Define the method to preprocess and bin RBC oscillation image."""
 
@@ -322,6 +333,11 @@ class StatsIOFields(enum.Enum):
     OSC_HIGH_PCT_CORR = "osc_high_corr"
     OSC_MEAN_CORR = "osc_mean_corr"
     OSC_NEGATIVE_PCT_CORR = "osc_negative_corr"
+    OSC_SD = "osc_sd"
+    OSC_SD_CORR = "osc_sd_corr"
+    OSC_CV = "osc_cv"
+    OSC_CV_CORR = "osc_cv_corr"
+    VC_NS_SIGMA = "vc_ns_sigma"
 
 
 class VENTHISTOGRAMFields(object):
@@ -716,5 +732,14 @@ class ReferenceDistribution(enum.Enum):
             "osc_mean_avg": "5.75",
             "osc_negative_avg": "1.87",
             "key_radius_ref": "6.8",
+            # V_c-corrected page (Neighborhood-Shift, sigma = 1): provisional
+            # medians of 12 healthy CABA subjects (2026-12), to be refined.
+            "osc_defect_corr_ref": "0.26",
+            "osc_low_corr_ref": "6.60",
+            "osc_defectlow_corr_ref": "7.03",
+            "osc_high_corr_ref": "3.12",
+            "osc_mean_corr_ref": "5.28",
+            "osc_cv_corr_ref": "0.32",
+            "osc_negative_corr_ref": "0.85",
         },
     }

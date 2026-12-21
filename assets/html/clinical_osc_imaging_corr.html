@@ -18,7 +18,7 @@
   <body>
     <div class="title-container">
       <h1 id="big-title"> {subject_id} Oscillation Mapping </h1>
-      <h5 id="date-title">scan: {scan_date}; processed: {process_date}</h5>
+      <h5 id="date-title">scan: {scan_date}; processed: {process_date}<br>{vc_correction_label}</h5>
     </div>
     <div class="hist-container">
       <div class="hist-tile" align="right">
@@ -86,34 +86,34 @@
           <td>{key_radius_ref}%</td>
         </tr>
         <tr class="rbc">
-          <td>Mean Oscillation %</td>
-          <td>{osc_mean_corr}%</td>
-          <td>{osc_mean_avg}%</td>
+          <td>Mean Oscillation % / CV</td>
+          <td>{osc_mean_corr}% / {osc_cv_corr_display}</td>
+          <td>{osc_mean_corr_ref}% / {osc_cv_corr_ref}</td>
         </tr>
         <tr class="rbc">
           <td>Defect</td>
           <td>{osc_defect_corr}%</td>
-          <td>{osc_defect_avg}%</td>
+          <td>{osc_defect_corr_ref}%</td>
         </tr>
         <tr class="rbc">
           <td>Low</td>
           <td>{osc_low_corr}%</td>
-          <td>{osc_low_avg}%</td>
+          <td>{osc_low_corr_ref}%</td>
         </tr>
         <tr class="rbc">
           <td>Defect + Low</td>
           <td>{osc_defectlow_corr}%</td>
-          <td>{osc_defectlow_avg}%</td>
+          <td>{osc_defectlow_corr_ref}%</td>
         </tr>
         <tr class="rbc">
           <td>High</td>
           <td>{osc_high_corr}%</td>
-          <td>{osc_high_avg}%</td>
+          <td>{osc_high_corr_ref}%</td>
         </tr>
         <tr class="rbc">
           <td>Negative</td>
           <td>{osc_negative_corr} %</td>
-          <td>{osc_negative_avg}%</td>
+          <td>{osc_negative_corr_ref}%</td>
         </tr>
       </table>
     </div>

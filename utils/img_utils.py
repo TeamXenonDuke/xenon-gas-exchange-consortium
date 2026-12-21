@@ -433,6 +433,7 @@ def calculate_corrected_rbc_oscillation(
     alveolar_volume: float,
     hemoglobin: float = 0.0,
     method: str = constants.Methods.SMOOTH.value,
+    ns_sigma: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Calculate RBC oscillations corrected for relative capillary blood volume.
 
@@ -449,6 +450,8 @@ def calculate_corrected_rbc_oscillation(
         alveolar_volume (float): measured subject alveolar volume in L.
         hemoglobin (float): subject hemoglobin concentration in g/dL.
         method (str): method to use for calculating oscillation.
+        ns_sigma (float): Gaussian kernel SD in voxels for the Neighborhood-Shift
+            correction, corrected = raw - (1 - c) * max(smooth(raw), 0).
     Returns:
         Map of relative capillary blood volume, map of oscillation correction factor,
         and corrected rbc oscillation image in percentage.
@@ -469,20 +472,57 @@ def calculate_corrected_rbc_oscillation(
     raw_oscillations = calculate_rbc_oscillation(
         image_high, image_low, image_total, mask, method
     )
-    if np.min(raw_oscillations[mask]) > -4.02:  # -3 SD healthy reference osc threshold
-        corrected_oscillations = (
-            np.multiply(
-                correction_map,
-                (raw_oscillations - np.min(raw_oscillations[mask]) + 0.01),
-            )
-            + np.min(raw_oscillations[mask])
-            - 0.01
-        )
-    else:
-        corrected_oscillations = (
-            np.multiply(correction_map, (raw_oscillations + 4.02 + 0.01)) - 4.02 - 0.01
-        )
+    corrected_oscillations = neighborhood_shift_correction(
+        raw_oscillations, correction_map, mask, ns_sigma
+    )
     return (relative_vc_map, correction_map, corrected_oscillations)
+
+
+def masked_gaussian_smooth(
+    image: np.ndarray, mask: np.ndarray, sigma: float
+) -> np.ndarray:
+    """Gaussian-smooth an image using only voxels inside the mask.
+
+    The blurred image is divided by the blurred mask, so voxels outside the mask
+    do not pull values near the mask edge toward zero.
+
+    Args:
+        image (np.ndarray): image to smooth.
+        mask (np.ndarray): boolean mask of voxels to include.
+        sigma (float): Gaussian kernel standard deviation in voxels.
+    Returns:
+        Smoothed image (0 where the blurred mask is 0).
+    """
+    mask = mask.astype(bool)
+    num = ndimage.gaussian_filter(np.where(mask, image, 0.0).astype(float), sigma)
+    den = ndimage.gaussian_filter(mask.astype(float), sigma)
+    return np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+
+
+def neighborhood_shift_correction(
+    raw_oscillations: np.ndarray,
+    correction_map: np.ndarray,
+    mask: np.ndarray,
+    sigma: float = 1.0,
+) -> np.ndarray:
+    """Apply the V_c correction as a Neighborhood-Shift (NS).
+
+    Each voxel is shifted down by (1 - c) times the oscillation of its neighborhood:
+        corrected = raw - (1 - c) * max(smooth(raw), 0)
+    The neighborhood estimate is the local true oscillation (no anchor is needed);
+    the clip at 0 only prevents an upward shift where a whole neighborhood averages
+    below 0. Voxel-level spread (raw - smooth) is kept unscaled.
+
+    Args:
+        raw_oscillations (np.ndarray): uncorrected oscillation map in %.
+        correction_map (np.ndarray): per-voxel correction factor c.
+        mask (np.ndarray): boolean mask used for smoothing.
+        sigma (float): Gaussian kernel standard deviation in voxels.
+    Returns:
+        Corrected oscillation map in %.
+    """
+    osc_smooth = np.maximum(masked_gaussian_smooth(raw_oscillations, mask, sigma), 0)
+    return raw_oscillations - (1 - correction_map) * osc_smooth
 
 
 def approximate_image_with_bspline(

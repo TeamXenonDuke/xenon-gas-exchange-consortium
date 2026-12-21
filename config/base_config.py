@@ -42,6 +42,8 @@ class Config(config_dict.ConfigDict):
         	If set to 0, this will be calculated automatically, such that the key radius is 6.8% of the k-max
         osc_recon_key: str, the type of reconstruction to perform for oscillation imaging (ROBERTSON, PLUMMER)
         vc_correction: bool, whether to correct oscillation images for relative capillary blood volume
+        vc_ns_sigma: float, Gaussian kernel SD in voxels for the Neighborhood-Shift V_c correction
+            (default 1.0; override only to test other kernels)
     """
 
     def __init__(self):
@@ -94,6 +96,7 @@ class Config(config_dict.ConfigDict):
         # Keyhole Radius
         self.key_radius = 0
         self.vc_correction = False
+        self.vc_ns_sigma = 1.0
 
         ### Do not edit these 4 variables
         self.corrections = Corrections()

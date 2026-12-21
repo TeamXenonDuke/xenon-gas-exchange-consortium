@@ -274,6 +274,15 @@ def qa(dict_stats: Dict[str, Any], path: str):
     )
 
 
+def _cv_display(cv: Any) -> str:
+    """Format an oscillation CV for the report; N/A when missing or not meaningful."""
+    try:
+        cv = float(cv)
+    except (TypeError, ValueError):
+        return "N/A"
+    return "N/A" if np.isnan(cv) else f"{cv:.2f}"
+
+
 def clinical_osc_imaging(dict_stats: dict[str, Any], path: str):
     """Make clinical report.
 
@@ -283,6 +292,9 @@ def clinical_osc_imaging(dict_stats: dict[str, Any], path: str):
         path (str): path to save report
     """
     stats_dict = format_dict(dict_stats)
+    stats_dict["osc_cv_display"] = _cv_display(
+        dict_stats.get(constants.StatsIOFields.OSC_CV.value)
+    )
     current_path = os.path.dirname(__file__)
     path_clinical = os.path.abspath(
         os.path.join(
@@ -319,6 +331,14 @@ def clinical_osc_imaging_correction(dict_stats: dict[str, Any], path: str):
         path (str): path to save report
     """
     stats_dict = format_dict(dict_stats)
+    # one-line label for the header (kept out of the metrics table so the page fits)
+    sigma = dict_stats.get(constants.StatsIOFields.VC_NS_SIGMA.value)
+    stats_dict["vc_correction_label"] = (
+        f"V<sub>c</sub> correction: neighborhood shift (&sigma; = {sigma:g} vox)"
+    )
+    stats_dict["osc_cv_corr_display"] = _cv_display(
+        dict_stats.get(constants.StatsIOFields.OSC_CV_CORR.value)
+    )
     current_path = os.path.dirname(__file__)
     path_clinical = os.path.abspath(
         os.path.join(
