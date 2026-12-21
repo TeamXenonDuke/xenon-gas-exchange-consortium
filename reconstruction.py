@@ -1,5 +1,6 @@
 """Reconstruct 3D image from k-space data and trajectory."""
 
+import os
 import time
 
 import numpy as np
@@ -98,13 +99,21 @@ def reconstruct_cs(
     # num_normal = 30
     num_normal = 8
     # set device
-    devnum = 0
-    try: 
-        device = sp.Device(devnum)
-        logging.info("Using GPU for compressed sensing reconstruction")
-    except Exception: 
+    cpu_adjoint_only = (
+        initial_ahb_path is not None
+        and os.environ.get("XENON_CPU_ADJOINT_ONLY") == "1"
+    )
+    if cpu_adjoint_only:
         device = sp.cpu_device
-        logging.info("Defaulting to CPU for compressed sensing reconstruction")
+        logging.info("Using CPU for paired gas adjoint diagnostics")
+    else:
+        devnum = 0
+        try:
+            device = sp.Device(devnum)
+            logging.info("Using GPU for compressed sensing reconstruction")
+        except Exception:
+            device = sp.cpu_device
+            logging.info("Defaulting to CPU for compressed sensing reconstruction")
     xp = device.xp
     # create sensitivity map
     sense_map = np.ones(
@@ -167,6 +176,14 @@ def reconstruct_cs(
                 sp.to_device(ahb_dcf, sp.cpu_device),
                 allow_pickle=False,
             )
+            if cpu_adjoint_only:
+                np.save(initial_ahb_path, A.H(data), allow_pickle=False)
+                logging.info(
+                    "Saved paired gas adjoints to %s and %s",
+                    initial_ahb_path,
+                    dcf_path,
+                )
+                raise SystemExit(0)
 
         # breakpoint()
         # define regularizing linear operators and their proximal operators
