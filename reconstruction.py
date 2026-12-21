@@ -109,9 +109,13 @@ def reconstruct_cs(
         and os.environ.get("XENON_DCF_INIT") == "1"
     )
     x0 = None
-    if cpu_adjoint_only:
+    force_cpu = os.environ.get("XENON_CS_FORCE_CPU") == "1"
+    if cpu_adjoint_only or force_cpu:
         device = sp.cpu_device
-        logging.info("Using CPU for paired gas adjoint diagnostics")
+        if cpu_adjoint_only:
+            logging.info("Using CPU for paired gas adjoint diagnostics")
+        else:
+            logging.info("Using CPU for full compressed sensing reconstruction")
     else:
         devnum = 0
         try:
