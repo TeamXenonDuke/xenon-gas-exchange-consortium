@@ -574,6 +574,8 @@ class ReferenceDistribution(enum.Enum):
 
     REFERENCE_208_PPM = {
         "title": "REFERENCE_208_PPM",
+        # Convert the 218 ppm age- and sex-based RBC:M prediction to 208 ppm.
+        "rbcm_ref_scale": 0.89,
         "healthy_histogram_vent_dir": "assets/histogram_profiles/0_ppm/vent_hist_profile.npy",
         "healthy_histogram_vent_frac_dir": "assets/histogram_profiles/0_ppm/frac_vent_dist.npy",
         "healthy_histogram_vent_mean_anchor_dir": "assets/histogram_profiles/0_ppm/vent_mean_anchor_dist.npy",
