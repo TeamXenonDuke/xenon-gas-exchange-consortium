@@ -1357,7 +1357,7 @@ class Subject(object):
         age = self.dict_dis[constants.IOFields.AGE.value]
         sex = self.dict_dis[constants.IOFields.SEX.value]
         if pd.notna(age) and age != "" and pd.notna(sex) and sex != "":
-            rbcm_ref = metrics.rbcm_ref(age, sex)
+            rbcm_ref = metrics.rbcm_ref(age, sex, self.reference_data)
             if pd.notna(rbcm_ref) and rbcm_ref != 0:
                 self.dict_stats[constants.IOFields.RBCM_REF.value] = rbcm_ref
                 self.dict_stats[constants.IOFields.RBCM_PERC.value] = round(

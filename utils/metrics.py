@@ -4,6 +4,7 @@ import heapq
 import math
 import sys
 from datetime import datetime
+from typing import Optional
 
 import cv2
 from scipy import ndimage
@@ -549,9 +550,12 @@ def relative_vc_map(
     return VA * HB * RBC
 
 
-def rbcm_ref(age: int, sex: str) -> float:
+def rbcm_ref(age: int, sex: str, reference_data: Optional[dict] = None) -> float:
+    """Predict RBC:M using the same reference distribution as image binning."""
     sex_num = 0
     if sex == "M":
         sex_num = 1 
     rbcm = 0.6476 - 0.00443 * age + 0.1202 * sex_num
+    if reference_data is not None:
+        rbcm *= reference_data.get("rbcm_ref_scale", 1.0)
     return rbcm
