@@ -252,6 +252,7 @@ def admm(
     draw_output: bool = False,
     initial_ahb_path: Optional[str] = None,
     x0: Optional[np.ndarray] = None,
+    trace_directory: Optional[str] = None,
 ):
     r"""ADMM.
     Solves for the following optimization problem:
@@ -333,10 +334,11 @@ def admm(
 
         lst_time.append(end_time - start_time)
         trace_root = os.environ.get("XENON_ADMM_TRACE_DIR")
-        trace_dir = None
-        if trace_root and initial_ahb_path is not None:
+        trace_dir = Path(trace_directory) if trace_directory is not None else None
+        if trace_dir is None and trace_root and initial_ahb_path is not None:
             arm = "no_dcf_init" if x0 is None else "dcf_init"
             trace_dir = Path(trace_root) / arm
+        if trace_dir is not None:
             trace_dir.mkdir(parents=True, exist_ok=False)
             np.save(
                 trace_dir / "iter_000.npy",

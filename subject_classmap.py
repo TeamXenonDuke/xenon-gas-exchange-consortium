@@ -486,7 +486,7 @@ class Subject(object):
             self.data_gas /= norm_data
             decay_factor = signal_utils.calculate_decay_factor(
                 self.data_gas,
-                np.inf,
+                constants.T2STAR_GAS,
                 self.dict_dis[constants.IOFields.SAMPLE_TIME.value],
             )
             self.image_gas = (
@@ -574,6 +574,7 @@ class Subject(object):
                 image_size=int(self.config.recon.recon_size),
                 overgrid_factor=1,
                 k=decay_factor,
+                trace_directory=os.environ.get("XENON_DISSOLVED_TRACE_DIR") or None,
             )
             self.image_dissolved_norm *= norm_data
 

@@ -79,6 +79,7 @@ def reconstruct_cs(
     k: Optional[np.ndarray] = None,
     LL: Optional[float] = None,
     initial_ahb_path: Optional[str] = None,
+    trace_directory: Optional[str] = None,
 ) -> np.ndarray:
     """Reconstruct using compressed sensing on invivo data.
 
@@ -88,6 +89,7 @@ def reconstruct_cs(
         image_size (int): target reconstructed image size
         k (np.np.ndarray): k-space decay matrix of size (K, 1)
         LL (float): maximum eigenvalue of A^H A
+        trace_directory (str): new directory for optional complex ADMM snapshots
     """
     start_time = time.time()
     # set constants
@@ -225,6 +227,7 @@ def reconstruct_cs(
                 draw_output=False,
                 initial_ahb_path=initial_ahb_path,
                 x0=x0,
+                trace_directory=trace_directory,
             ),
             sp.cpu_device,
         )
