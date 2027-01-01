@@ -79,7 +79,6 @@ def reconstruct_cs(
     k: Optional[np.ndarray] = None,
     LL: Optional[float] = None,
     initial_ahb_path: Optional[str] = None,
-    lamda_2: float = 3e-5,
 ) -> np.ndarray:
     """Reconstruct using compressed sensing on invivo data.
 
@@ -89,11 +88,11 @@ def reconstruct_cs(
         image_size (int): target reconstructed image size
         k (np.np.ndarray): k-space decay matrix of size (K, 1)
         LL (float): maximum eigenvalue of A^H A
-        lamda_2 (float): spatial regularization weight passed to ProxTV
     """
     start_time = time.time()
     # set constants
     num_iters = 33
+    lamda_2 = 3e-5
     lamda_1 = 1e-6
     rho = 1e2
     ptol = 1e-3

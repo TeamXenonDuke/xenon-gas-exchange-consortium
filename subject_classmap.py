@@ -486,7 +486,7 @@ class Subject(object):
             self.data_gas /= norm_data
             decay_factor = signal_utils.calculate_decay_factor(
                 self.data_gas,
-                constants.T2STAR_GAS,
+                np.inf,
                 self.dict_dis[constants.IOFields.SAMPLE_TIME.value],
             )
             self.image_gas = (
@@ -496,7 +496,6 @@ class Subject(object):
                     image_size=int(self.config.recon.recon_size),
                     overgrid_factor=1,
                     k=decay_factor,
-                    lamda_2=0.0,
                     initial_ahb_path=os.path.join(
                         self.config.data_dir, "gas_AHb_solver.npy"
                     ),
