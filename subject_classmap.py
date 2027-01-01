@@ -495,7 +495,7 @@ class Subject(object):
                     traj=recon_utils.flatten_traj(self.traj_gas),
                     image_size=int(self.config.recon.recon_size),
                     overgrid_factor=1,
-                    k=decay_factor,
+                    k=None,
                     initial_ahb_path=os.path.join(
                         self.config.data_dir, "gas_AHb_solver.npy"
                     ),
