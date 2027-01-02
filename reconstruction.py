@@ -2,6 +2,7 @@
 
 import os
 import time
+from pathlib import Path
 
 import numpy as np
 from absl import app, logging
@@ -80,6 +81,7 @@ def reconstruct_cs(
     LL: Optional[float] = None,
     initial_ahb_path: Optional[str] = None,
     trace_directory: Optional[str] = None,
+    adjoint_only_directory: Optional[str] = None,
 ) -> np.ndarray:
     """Reconstruct using compressed sensing on invivo data.
 
@@ -90,6 +92,7 @@ def reconstruct_cs(
         k (np.np.ndarray): k-space decay matrix of size (K, 1)
         LL (float): maximum eigenvalue of A^H A
         trace_directory (str): new directory for optional complex ADMM snapshots
+        adjoint_only_directory (str): new directory for paired CPU adjoints before exiting
     """
     start_time = time.time()
     # set constants
@@ -112,7 +115,7 @@ def reconstruct_cs(
     )
     x0 = None
     force_cpu = os.environ.get("XENON_CS_FORCE_CPU") == "1"
-    if cpu_adjoint_only or force_cpu:
+    if adjoint_only_directory is not None or cpu_adjoint_only or force_cpu:
         device = sp.cpu_device
         if cpu_adjoint_only:
             logging.info("Using CPU for paired gas adjoint diagnostics")
@@ -171,17 +174,24 @@ def reconstruct_cs(
         A = np.sqrt(1 / LL) * A
 
         # Export the density-weighted adjoint without changing the ADMM input.
-        if initial_ahb_path is not None:
+        if initial_ahb_path is not None or adjoint_only_directory is not None:
             dcf_weight = xp.ones(F.oshape, dtype=xp.float32)
 
             for _ in range(20):
                 density = xp.abs(F(F.H(dcf_weight)))
                 if not xp.all(xp.isfinite(density) & (density > 0)).item():
-                    raise ValueError("Invalid density estimate for gas DCF diagnostic")
+                    raise ValueError("Invalid density estimate for DCF diagnostic")
                 dcf_weight = dcf_weight / density
                 dcf_weight = dcf_weight / xp.mean(dcf_weight)
 
             ahb_dcf = A.H(data * dcf_weight.reshape(data.shape))
+            if adjoint_only_directory is not None:
+                output = Path(adjoint_only_directory)
+                output.mkdir(parents=True, exist_ok=False)
+                np.save(output / "dissolved_AHb_solver.npy", A.H(data), allow_pickle=False)
+                np.save(output / "dissolved_AHb_solver_dcf.npy", ahb_dcf, allow_pickle=False)
+                logging.info("Saved paired dissolved adjoints to %s", output)
+                raise SystemExit(0)
             if use_dcf_init:
                 x0 = ahb_dcf
                 logging.info("Using density-weighted adjoint for gas ADMM initialization")

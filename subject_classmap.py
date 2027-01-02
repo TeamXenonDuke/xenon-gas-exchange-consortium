@@ -575,6 +575,7 @@ class Subject(object):
                 overgrid_factor=1,
                 k=decay_factor,
                 trace_directory=os.environ.get("XENON_DISSOLVED_TRACE_DIR") or None,
+                adjoint_only_directory=os.environ.get("XENON_DISSOLVED_ADJOINT_DIR") or None,
             )
             self.image_dissolved_norm *= norm_data
 
