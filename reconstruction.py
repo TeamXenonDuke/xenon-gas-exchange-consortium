@@ -83,6 +83,7 @@ def reconstruct_cs(
     trace_directory: Optional[str] = None,
     adjoint_only_directory: Optional[str] = None,
     dcf_init: bool = False,
+    lamda_2: float = 3e-5,
 ) -> np.ndarray:
     """Reconstruct using compressed sensing on invivo data.
 
@@ -95,11 +96,11 @@ def reconstruct_cs(
         trace_directory (str): new directory for optional complex ADMM snapshots
         adjoint_only_directory (str): new directory for paired CPU adjoints before exiting
         dcf_init (bool): use the density-weighted adjoint as the ADMM initial image
+        lamda_2 (float): spatial regularization weight passed to ProxTV
     """
     start_time = time.time()
     # set constants
     num_iters = 33
-    lamda_2 = 3e-5
     lamda_1 = 1e-6
     rho = 1e2
     ptol = 1e-3

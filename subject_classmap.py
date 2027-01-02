@@ -562,16 +562,22 @@ class Subject(object):
         elif self.config.recon_key == constants.ReconKey.PLUMMER.value:
             norm_data = np.linalg.norm(self.data_dissolved)
             self.data_dissolved /= norm_data
+            decay_factor = signal_utils.calculate_decay_factor(
+                self.data_dissolved,
+                constants.T2STAR_DISSOLVED_3T,
+                self.dict_dis[constants.IOFields.SAMPLE_TIME.value],
+            )
 
             self.image_dissolved_norm = reconstruction.reconstruct_cs(
                 data=recon_utils.flatten_data(self.data_dissolved),
                 traj=recon_utils.flatten_traj(self.traj_dissolved),
                 image_size=int(self.config.recon.recon_size),
                 overgrid_factor=1,
-                k=None,
+                k=decay_factor,
                 trace_directory=os.environ.get("XENON_DISSOLVED_TRACE_DIR") or None,
                 adjoint_only_directory=os.environ.get("XENON_DISSOLVED_ADJOINT_DIR") or None,
                 dcf_init=os.environ.get("XENON_DISSOLVED_DCF_INIT") == "1",
+                lamda_2=0.0,
             )
             self.image_dissolved_norm *= norm_data
 
