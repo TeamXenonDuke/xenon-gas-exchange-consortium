@@ -576,6 +576,7 @@ class Subject(object):
                 k=decay_factor,
                 trace_directory=os.environ.get("XENON_DISSOLVED_TRACE_DIR") or None,
                 adjoint_only_directory=os.environ.get("XENON_DISSOLVED_ADJOINT_DIR") or None,
+                dcf_init=os.environ.get("XENON_DISSOLVED_DCF_INIT") == "1",
             )
             self.image_dissolved_norm *= norm_data
 

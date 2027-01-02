@@ -82,6 +82,7 @@ def reconstruct_cs(
     initial_ahb_path: Optional[str] = None,
     trace_directory: Optional[str] = None,
     adjoint_only_directory: Optional[str] = None,
+    dcf_init: bool = False,
 ) -> np.ndarray:
     """Reconstruct using compressed sensing on invivo data.
 
@@ -93,6 +94,7 @@ def reconstruct_cs(
         LL (float): maximum eigenvalue of A^H A
         trace_directory (str): new directory for optional complex ADMM snapshots
         adjoint_only_directory (str): new directory for paired CPU adjoints before exiting
+        dcf_init (bool): use the density-weighted adjoint as the ADMM initial image
     """
     start_time = time.time()
     # set constants
@@ -173,8 +175,8 @@ def reconstruct_cs(
             LL = sp.app.MaxEig(A.N, dtype=xp.complex64, device=device).run() * 1.01
         A = np.sqrt(1 / LL) * A
 
-        # Export the density-weighted adjoint without changing the ADMM input.
-        if initial_ahb_path is not None or adjoint_only_directory is not None:
+        # Density weighting is used only for diagnostics and optional initialization.
+        if initial_ahb_path is not None or adjoint_only_directory is not None or dcf_init:
             dcf_weight = xp.ones(F.oshape, dtype=xp.float32)
 
             for _ in range(20):
@@ -195,6 +197,10 @@ def reconstruct_cs(
             if use_dcf_init:
                 x0 = ahb_dcf
                 logging.info("Using density-weighted adjoint for gas ADMM initialization")
+            if dcf_init:
+                x0 = ahb_dcf
+                logging.info("Using density-weighted adjoint for dissolved ADMM initialization")
+        if initial_ahb_path is not None:
             dcf_path = initial_ahb_path.rsplit(".npy", 1)[0] + "_dcf.npy"
             np.save(
                 dcf_path,
